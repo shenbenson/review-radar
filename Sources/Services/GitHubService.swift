@@ -230,10 +230,22 @@ actor GitHubService {
 
         var lastError: AppError = .unknown("GraphQL request failed")
         for attempt in 1...attempts {
-            let result = try await ProcessRunner.ghJSONInput(
-                ["api", "graphql", "--input", "-"],
-                body: body
-            )
+            let result: ProcessResult
+            do {
+                result = try await ProcessRunner.ghJSONInput(
+                    ["api", "graphql", "--input", "-"],
+                    body: body
+                )
+            } catch {
+                // ProcessRunner failures are environmental (spawn error / hard
+                // timeout), not GitHub's answer — treat them as transient network.
+                lastError = .networkError(error.localizedDescription)
+                if attempt < attempts {
+                    try? await Task.sleep(for: .milliseconds(400 * attempt))
+                    continue
+                }
+                throw lastError
+            }
 
             if result.exitCode == 0, !result.stdout.isEmpty {
                 // GitHub sometimes returns 200 with errors array for partial failures
