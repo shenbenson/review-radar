@@ -123,3 +123,7 @@ Sources/
   Services/    GitHubService (GraphQL via gh), ProcessRunner, NotificationService
   Resources/   App icon asset catalog
 ```
+
+---
+
+Built with ❤️ by [YuMo](https://yumolab.com).
